@@ -25,6 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.gocast.R
 import app.gocast.domain.TrustedPc
+import app.gocast.ui.theme.concentricShape
+
+private val CardRadius = 16.dp
+private val BadgeInset = 12.dp
 
 @Composable
 fun LastConnectedCard(
@@ -58,7 +62,7 @@ fun LastConnectedCard(
         modifier = modifier
             .fillMaxWidth()
             .then(if (online) Modifier else Modifier.alpha(0.72f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(CardRadius),
         colors = CardDefaults.cardColors(containerColor = container),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -70,8 +74,8 @@ fun LastConnectedCard(
                 color = onContainer.copy(alpha = 0.8f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, end = 12.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .padding(top = BadgeInset, end = BadgeInset)
+                    .clip(concentricShape(CardRadius, BadgeInset, own = 8.dp))
                     .background(onContainer.copy(alpha = 0.12f))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
