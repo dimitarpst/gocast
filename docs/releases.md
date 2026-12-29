@@ -58,7 +58,7 @@ Validate the candidate before publishing. Check the source commit and version, c
 4. Run the same-version wrapper again. Check Repair, locked files/running app, restart prompts, Uninstall, and Windows Installed Apps. Check future-version downgrade rejection.
 5. Exercise update checking against controlled release fixtures: newer, equal, older, prerelease, missing package, wrong architecture, missing/wrong digest, cancelled download, and file modified after download. No update test should publish a production release just to trigger the UI.
 
-Record results in [TASKS.md](../TASKS.md). Keep package/runtime validation pending until actually performed.
+Keep package/runtime validation pending until actually performed.
 
 ## References
 
