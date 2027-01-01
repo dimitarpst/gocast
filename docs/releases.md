@@ -44,9 +44,13 @@ The existing v1.0.0–v1.0.2 binaries cannot gain this control remotely. Their f
 
 Publish the stable tag as `v<version>`. Upload the normal setup with the exact name `gocast-<version>-windows-x64-setup.exe`. The API asset must be fully uploaded, have the expected HTTPS release URL, a positive bounded size, and a SHA-256 digest. Ambiguous/unversioned legacy MSI names are not guessed, and the normal updater does not select a standalone MSI.
 
-Download progress, cancellation, unavailable GitHub, rate limits, malformed metadata, absent architecture support, and integrity failure have distinct handling. An installer is rechecked before opening. Setup does not open while the phone is connected or casting. Opening setup is a handoff, not a claim that installation succeeded; the app is never killed silently.
+Download progress, cancellation, unavailable GitHub, rate limits, malformed metadata, absent architecture support, and integrity failure have distinct handling. One press on **Update** downloads the setup, rechecks it, runs it with `/passive /norestart`, closes gocast and opens it again when setup ends. Windows asks for permission once. The button is off while a phone is connected or casting.
 
-A completed download is retained for later. Reopening Updates checks fresh release metadata and verifies the cached file before offering setup again, including after an app restart. Failed/cancelled attempts remove only their own partial download and preserve any previously staged installer. Partial downloads are restarted rather than resumed.
+Windows shows that prompt in front only if gocast is the front window; otherwise it is just a flashing taskbar icon. So if the user is elsewhere when the download ends, gocast first puts itself on top and waits for a click. It then closes within about a second and a half, because setup checks for open files roughly two seconds after permission is given. If gocast comes back on the old version (permission refused, setup failed), it says the update didn't finish.
+
+1.0.3 and 1.0.4 cannot start the setup themselves: they use Java's `Desktop.open()`, which refuses `.exe` files in the bundled JDK 21.0.11. They need one manual install of the next version.
+
+A completed download is retained for later. Pressing Update again checks fresh release metadata, then verifies and reuses that file, including after an app restart. Once that version (or a newer one) is running, the setup is deleted at the next start, as are pieces of downloads abandoned more than a day ago. Failed/cancelled attempts remove only their own partial download and preserve any previously staged installer. Partial downloads are restarted rather than resumed.
 
 Validate the candidate before publishing. Check the source commit and version, create the matching release tag, then upload the artifacts and concise release notes as a **draft release**. Publish only after the maintenance checks below pass. No automatic publishing is configured by this change.
 

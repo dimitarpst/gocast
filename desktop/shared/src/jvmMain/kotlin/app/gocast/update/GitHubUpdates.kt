@@ -19,6 +19,7 @@ class UpdateFailure(message: String) : IOException(message)
 
 object GitHubUpdates {
     private const val MaximumMetadataBytes = 1_048_576
+    private val SetupName = Regex("gocast-([0-9.]+)-windows-[a-z0-9]+-setup\\.exe")
 
     suspend fun check(): AvailableRelease = withContext(Dispatchers.IO) {
         val uri = URI("https://api.github.com/repos/${ReleaseInfo.repository}/releases/latest")
@@ -147,13 +148,24 @@ object GitHubUpdates {
         if (digest.digest().hex() != asset.sha256) throw UpdateFailure("Download the update again before opening setup.")
     }
 
-    fun openReleases() {
-        Desktop.getDesktop().browse(URI(ReleaseInfo.releasesUrl))
+    /** Removes setups that are already installed, and pieces of downloads that never finished. */
+    fun deleteUsed() = deleteUsed(File(GocastDataDirs.root(), "updates"), ReleaseInfo.version)
+
+    internal fun deleteUsed(directory: File, current: ReleaseVersion) {
+        val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000
+        directory.listFiles().orEmpty().forEach { entry ->
+            val version = SetupName.matchEntire(entry.name)?.let { ReleaseVersion.parse(it.groupValues[1]) }
+            if (entry.isFile && version != null && version <= current) entry.delete()
+            // A day old, so a download that is still running is never touched.
+            if (entry.isDirectory && entry.name.startsWith("download-") && entry.lastModified() < dayAgo) {
+                File(entry, "installer.part").delete()
+                entry.delete()
+            }
+        }
     }
 
-    fun openInstaller(file: File) {
-        // Native file association hands off to setup; no shell command or forced app shutdown.
-        Desktop.getDesktop().open(file)
+    fun openReleases() {
+        Desktop.getDesktop().browse(URI(ReleaseInfo.releasesUrl))
     }
 
     private fun connection(uri: URI): HttpURLConnection =

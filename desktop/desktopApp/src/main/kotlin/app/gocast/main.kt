@@ -1,5 +1,6 @@
 package app.gocast
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import app.gocast.server.KtorGocastServer
 import app.gocast.server.RemoteSignalingClient
 import app.gocast.server.SessionGuard
 import app.gocast.trust.DesktopIdentityStore
+import app.gocast.ui.AppWindow
+import app.gocast.ui.LocalAppWindow
 import kotlinx.coroutines.runBlocking
 import java.awt.Dimension
 import java.awt.image.BufferedImage
@@ -72,12 +75,13 @@ fun main() {
     application {
         val windowState = rememberWindowState(size = DefaultWindowSize)
         var isFullscreen by remember { mutableStateOf(false) }
+        val closeApp = {
+            GocastShutdown.beginBackground(advertiser, server, remote)
+            exitApplication()
+        }
 
         Window(
-            onCloseRequest = {
-                GocastShutdown.beginBackground(advertiser, server, remote)
-                exitApplication()
-            },
+            onCloseRequest = closeApp,
             title = DevBuildLabel?.let { "gocast Dev · $it" } ?: "gocast",
             icon = appIcon,
             state = windowState,
@@ -112,15 +116,18 @@ fun main() {
                     WindowPlacement.Floating
                 }
             }
-            GocastRoot(
-                session = session,
-                identityStore = identityStore,
-                advertiser = advertiser,
-                isFullscreen = isFullscreen,
-                onToggleFullscreen = { isFullscreen = !isFullscreen },
-                onExitFullscreen = { isFullscreen = false },
-                ownerWindow = window,
-            )
+            val appWindow = remember { AppWindow(window, closeApp) }
+            CompositionLocalProvider(LocalAppWindow provides appWindow) {
+                GocastRoot(
+                    session = session,
+                    identityStore = identityStore,
+                    advertiser = advertiser,
+                    isFullscreen = isFullscreen,
+                    onToggleFullscreen = { isFullscreen = !isFullscreen },
+                    onExitFullscreen = { isFullscreen = false },
+                    ownerWindow = window,
+                )
+            }
         }
     }
 }

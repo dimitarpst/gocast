@@ -43,6 +43,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.compose.webview.native)
             implementation(libs.jmdns)
+            implementation(libs.jna)
         }
     }
 }
