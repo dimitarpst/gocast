@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +32,7 @@ import app.gocast.update.ReleaseVersion
 import app.gocast.update.SetupLauncher
 import app.gocast.update.UpdateAsset
 import app.gocast.update.UpdateFailure
+import app.gocast.update.UpdateNotice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.Dispatchers
@@ -60,8 +63,14 @@ private const val CANCEL_CLICK_MILLIS = 400L
 fun DesktopUpdateControl(canInstall: Boolean) {
     val unfinished = remember { SetupLauncher.takeUnfinished() }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { GitHubUpdates.deleteUsed() } }
+    if (!ReleaseInfo.isDevelopment) LaunchedEffect(Unit) { UpdateNotice.app.keepChecking() }
+    val newer by UpdateNotice.app.available.collectAsState()
     var visible by remember { mutableStateOf(unfinished != null) }
-    TextButton(onClick = { visible = true }) {
+    if (newer != null) {
+        FilledTonalButton(onClick = { visible = true }) {
+            Text("Update to $newer", style = MaterialTheme.typography.bodySmall)
+        }
+    } else TextButton(onClick = { visible = true }) {
         val suffix = if (ReleaseInfo.isDevelopment) " Dev" else ""
         Text("gocast ${ReleaseInfo.version}$suffix · Updates", style = MaterialTheme.typography.bodySmall)
     }
@@ -82,6 +91,7 @@ private fun UpdateDialog(canInstall: Boolean, unfinished: ReleaseVersion?, onDis
         job = scope.launch {
             try {
                 val release = GitHubUpdates.check()
+                UpdateNotice.app.found(release)
                 state = if (release.version > ReleaseInfo.version) UpdateState.Available(release)
                 else UpdateState.Current(release.version < ReleaseInfo.version)
             } catch (cancelled: CancellationException) {

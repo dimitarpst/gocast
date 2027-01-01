@@ -38,7 +38,7 @@ This does **not** retroactively change cleanup embedded in old cached installers
 
 ## Update contract
 
-The desktop Updates control is reachable from pairing and initial LAN setup, including setup failure. It checks `dimitarpst/gocast` only when opened. It compares numeric versions and never offers equal/older versions as updates. A development build newer than GitHub's latest release says so explicitly.
+The desktop Updates control is reachable from pairing and initial LAN setup, including setup failure. It checks `dimitarpst/gocast` when opened, and quietly when gocast starts and every 6 hours while the pairing screen is showing (never while casting). If a newer setup exists, the control becomes an **Update to \<version\>** button; nothing downloads until the user presses Update. A failed quiet check shows nothing and is tried again after 30 minutes. The phone app checks once per app start and shows an Update card. It compares numeric versions and never offers equal/older versions as updates. A development build newer than GitHub's latest release says so explicitly.
 
 The existing v1.0.0–v1.0.2 binaries cannot gain this control remotely. Their first upgrade to a build containing the updater is a manual setup download; later versions can use the in-app flow.
 
