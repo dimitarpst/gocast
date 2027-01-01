@@ -21,8 +21,9 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Always-on-top [JWindow] owned by the main window — sits above WebView2 HWND
- * to mask white/first-paint flash. Not a nested ComposePanel (Skia crash).
+ * [JWindow] owned by the main window — sits above WebView2 HWND to mask white/first-paint
+ * flash. Not a nested ComposePanel (Skia crash). Never always-on-top and no toFront():
+ * both would cover the app someone is using in front of gocast.
  */
 class CastConnectingOverlay(private val owner: Window) {
     private var overlay: JWindow? = null
@@ -47,7 +48,7 @@ class CastConnectingOverlay(private val owner: Window) {
             if (!w.isDisplayable) return
             syncBounds()
             w.isVisible = true
-            w.toFront()
+            placeRightAbove(owner, w)
         }
     }
 
@@ -62,12 +63,9 @@ class CastConnectingOverlay(private val owner: Window) {
         fade = 0f
         setOpacity(w, 0f)
         syncBounds()
+        // Still fully transparent here, so it never flashes over another app.
         w.isVisible = true
-        w.toFront()
-        SwingUtilities.invokeLater {
-            w.toFront()
-            w.isAlwaysOnTop = true
-        }
+        placeRightAbove(owner, w)
         stageTimer = Timer(TickMs) { tickFrame(w) }.also { it.start() }
     }
 
@@ -109,7 +107,6 @@ class CastConnectingOverlay(private val owner: Window) {
     private fun ensureCreated() {
         if (overlay != null) return
         val window = JWindow(owner).apply {
-            isAlwaysOnTop = true
             focusableWindowState = false
             isFocusable = false
             type = Window.Type.POPUP

@@ -6,6 +6,7 @@ import com.sun.jna.Native
 import com.sun.jna.Pointer
 import java.awt.Frame
 import java.awt.Taskbar
+import java.awt.Window
 import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.delay
@@ -56,15 +57,36 @@ class AppWindow(private val frame: Frame, private val close: () -> Unit) {
 
     private companion object {
         const val CLOSE_MILLIS = 500L
-
-        val user32: User32? by lazy {
-            if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) null
-            else runCatching { Native.load("user32", User32::class.java) }.getOrNull()
-        }
     }
+}
+
+/**
+ * Puts [window] right above [owner], so an app in front of gocast stays in front of both.
+ * Without this, Windows shows a new window above every other app.
+ */
+internal fun placeRightAbove(owner: Window, window: Window) {
+    val windows = user32 ?: return
+    if (!owner.isDisplayable || !window.isDisplayable) return
+    val handle = Native.getWindowPointer(window)
+    val above = windows.GetWindow(Native.getWindowPointer(owner), NEXT_WINDOW_ABOVE)
+    if (above != handle) windows.SetWindowPos(handle, above, 0, 0, 0, 0, ONLY_CHANGE_ORDER)
+}
+
+private const val NEXT_WINDOW_ABOVE = 3
+
+/** Same size, same place, not activated, and the owner stays where it is. */
+private const val ONLY_CHANGE_ORDER = 0x0001 or 0x0002 or 0x0010 or 0x0200
+
+private val user32: User32? by lazy {
+    if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) null
+    else runCatching { Native.load("user32", User32::class.java) }.getOrNull()
 }
 
 @Suppress("FunctionName") // The name Windows uses.
 private interface User32 : Library {
     fun GetForegroundWindow(): Pointer?
+    fun GetWindow(window: Pointer, which: Int): Pointer?
+
+    /** [after] is the window that ends up directly above, or null for none. */
+    fun SetWindowPos(window: Pointer, after: Pointer?, x: Int, y: Int, width: Int, height: Int, flags: Int): Boolean
 }
